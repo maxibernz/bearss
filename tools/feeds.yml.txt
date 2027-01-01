@@ -1,0 +1,26 @@
+name: Verifier les flux
+on:
+  schedule:
+    - cron: '17 4 * * 1'   # chaque lundi
+  workflow_dispatch:        # bouton "Run workflow"
+permissions:
+  contents: write
+  pages: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check-feeds.py
+      - name: Enregistrer et republier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add feeds.json
+          git diff --cached --quiet && exit 0
+          git config user.name "BeaRSS bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Mise a jour des flux"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"
